@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пикселизатор</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4' shape-rendering='crispEdges'%3E%3Cpath fill='%23214f3b' d='M0 0h4v4H0z'/%3E%3Cpath fill='%23f4c542' d='M1 1h1v1H1zM2 2h1v1H2z'/%3E%3C/svg%3E">
+<style>
+:root{
+  --desk:#dfe3dd; --panel:#f8f9f6; --line:#c6ccc3; --ink:#1d2621; --soft:#5a665e;
+  --main:#214f3b; --main-hover:#173a2b; --tint:#dcebe2; --mark:#d6257d; --warn:#7a4a00; --warn-bg:#fdf0d2;
+  --check1:#a9b1ab; --check2:#98a19a;
+}
+@media (prefers-color-scheme:dark){:root{
+  --desk:#151a17; --panel:#1f2622; --line:#38423c; --ink:#e8ede9; --soft:#9daaa1;
+  --main:#8fd3ae; --main-hover:#a9e0c2; --tint:#2b3d33; --mark:#ff6fb3; --warn:#ffd98a; --warn-bg:#3a2f16;
+  --check1:#8b948d; --check2:#7b847d;
+}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:15px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--desk);display:grid;grid-template-columns:340px minmax(0,1fr)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+[hidden]{display:none!important}
+
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;height:100vh}
+.controls{overflow-y:auto;flex:1;padding:18px 20px 8px}
+h1{font-size:19px;margin:0 0 14px;letter-spacing:-.01em}
+section{padding:16px 0;border-top:1px solid var(--line)}
+h2{font-size:15px;font-weight:600;margin:0 0 8px}
+.note{color:var(--soft);font-size:13px;margin:6px 0 0}
+.off{opacity:.45;pointer-events:none}
+
+.pick{width:100%;padding:10px 12px;border:1px dashed var(--soft);border-radius:6px;background:none;text-align:left;margin-bottom:16px}
+.pick:hover{border-color:var(--main);background:var(--tint)}
+.pick b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick span{color:var(--soft);font-size:13px}
+
+label.row{display:flex;gap:9px;align-items:center;padding:4px 0;cursor:pointer}
+input[type=checkbox],input[type=radio]{width:17px;height:17px;accent-color:var(--main);margin:0;flex:none}
+.sub{padding-left:26px}
+input[type=number]{width:74px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:var(--desk)}
+.big{font-weight:600}
+.links{display:flex;gap:14px;margin-top:6px}
+.link{border:0;background:none;padding:2px 0;color:var(--main);text-decoration:underline;text-underline-offset:3px;font-size:14px}
+
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.chips label{position:relative}
+.chips input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.chips span{display:block;text-align:center;padding:7px 0;border:1px solid var(--line);border-radius:5px;font-variant-numeric:tabular-nums}
+.chips input:hover+span{border-color:var(--main)}
+.chips input:checked+span{background:var(--main);border-color:var(--main);color:var(--panel);font-weight:600}
+.chips input:focus-visible+span{outline:2px solid var(--main);outline-offset:2px}
+
+.colors{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:10px}
+.sw{aspect-ratio:1;border:1px solid rgb(128 128 128/.55);border-radius:4px;padding:0;position:relative}
+.sw:hover{transform:scale(1.12)}
+.sw.paid::after{content:"";position:absolute;right:2px;top:2px;width:7px;height:7px;border-radius:50%;background:#fff;border:2px solid #000}
+.sw.swapped{outline:2px solid var(--mark);outline-offset:1px}
+
+.export{padding:14px 20px 18px;border-top:1px solid var(--line)}
+.size{display:flex;justify-content:space-between;margin-bottom:10px;font-variant-numeric:tabular-nums}
+.size span{color:var(--soft)}
+.primary{width:100%;padding:12px;border:0;border-radius:6px;background:var(--main);color:var(--panel);font-weight:600;font-size:16px}
+.primary:hover{background:var(--main-hover)}
+.primary:disabled{opacity:.4;cursor:default}
+
+main{display:flex;flex-direction:column;min-width:0;height:100vh}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 18px;min-height:54px}
+.facts{flex:1;min-width:200px;font-variant-numeric:tabular-nums}
+.facts span{color:var(--soft)}
+.zoom{display:flex;align-items:center;gap:6px}
+.zoom button{height:32px;min-width:32px;padding:0 9px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+.zoom output{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.msg{margin:0 18px 10px;padding:10px 14px;border-radius:6px;background:var(--warn-bg);color:var(--warn)}
+.msg p{margin:0}
+.msg p+p{margin-top:4px}
+.stage{flex:1;min-height:0;display:flex;gap:2px;padding:0 18px 18px;position:relative}
+figure{margin:0;flex:1;min-width:0;display:flex;flex-direction:column}
+figcaption{font-size:13px;color:var(--soft);padding-bottom:5px}
+.view{flex:1;overflow:auto;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;place-items:safe center}
+.sheet{position:relative;flex:none;background:repeating-conic-gradient(var(--check2) 0 25%,var(--check1) 0 50%) 0 0/18px 18px}
+.sheet img,.sheet canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sheet img.px,.sheet canvas{image-rendering:pixelated}
+.sheet canvas.can{cursor:pointer}
+
+.empty{flex:1;margin:18px;border:2px dashed var(--line);border-radius:10px;display:grid;place-content:center;text-align:center;gap:6px;background:none}
+.empty:hover,.drag .empty{border-color:var(--main);background:var(--tint)}
+.empty b{font-size:24px;letter-spacing:-.01em}
+.empty span{color:var(--soft);max-width:46ch}
+.wait{position:absolute;inset:0 18px 18px;display:grid;place-content:center;text-align:center;background:color-mix(in srgb,var(--desk) 80%,transparent);font-size:18px}
+.drag .stage .view{outline:3px dashed var(--main)}
+
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:18px 20px;width:430px;max-width:calc(100vw - 32px)}
+dialog::backdrop{background:rgb(0 0 0/.35)}
+dialog h2{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+dialog h2 i{width:26px;height:26px;border-radius:4px;border:1px solid rgb(128 128 128/.55)}
+dialog h3{font-size:13px;font-weight:600;margin:12px 0 0}
+dialog .colors{grid-template-columns:repeat(11,1fr);margin-top:6px}
+.end{display:flex;justify-content:space-between;margin-top:16px}
+
+@media (max-width:860px){
+  body{display:block;height:auto}
+  aside,main{height:auto}
+  aside{border-right:0;border-bottom:1px solid var(--line)}
+  .stage{flex-direction:column;gap:12px}
+  .view{height:70vh;flex:none}
+  .empty{min-height:50vh}
+}
+@media (prefers-reduced-motion:no-preference){.sw{transition:transform .1s}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="controls">
+    <h1>Пикселизатор</h1>
+    <button class="pick" id="pick"><b id="fname">Выбрать картинку</b><span id="fhint">или перетащить, или вставить Ctrl+V</span></button>
+    <input type="file" id="file" accept="image/*" hidden>
+
+    <div id="opts" class="off">
+      <section>
+        <h2>Клетка в исходнике</h2>
+        <label class="row"><input type="radio" name="grid" value="auto" checked>Найти самому</label>
+        <label class="row"><input type="radio" name="grid" value="step">Задать, точек:
+          <input type="number" id="step" min="2" max="64" step="0.1" value="4" aria-label="Размер клетки в точках"></label>
+        <label class="row"><input type="radio" name="grid" value="one">Картинка уже пиксель в пиксель</label>
+      </section>
+
+      <section>
+        <h2>Фон</h2>
+        <label class="row"><input type="checkbox" id="bg" checked>Сделать прозрачным</label>
+        <div id="holes">
+          <label class="row"><input type="checkbox" id="show" checked>Подсветить просветы: <b id="hcount"></b></label>
+          <p class="note">Это места цвета фона внутри рисунка. Щёлкните по розовому на результате, и оно станет прозрачным. Ещё щелчок вернёт обратно.</p>
+          <div class="links"><button class="link" id="hall">Убрать все</button><button class="link" id="hnone">Вернуть все</button></div>
+        </div>
+      </section>
+
+      <section>
+        <label class="row big"><input type="checkbox" id="wp">Палитра wplace</label>
+        <div class="sub" id="wpopts" hidden>
+          <label class="row"><input type="radio" name="pal" value="full" checked>Все 63 цвета</label>
+          <label class="row"><input type="radio" name="pal" value="free">Только 31 бесплатный</label>
+        </div>
+        <div id="palbox" hidden>
+          <p class="note">Щёлкните по цвету, чтобы заменить его другим. Точка в углу: цвет платный.</p>
+          <div class="colors" id="colors"></div>
+          <div class="links"><button class="link" id="noswap" hidden>Отменить все замены</button></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Размер пикселя в файле</h2>
+        <div class="chips" id="scales"></div>
+        <label class="row" style="margin-top:8px">Другой множитель:
+          <input type="number" id="scale" min="1" max="64" step="1" value="1"></label>
+        <p class="note" id="scalenote"></p>
+      </section>
+    </div>
+  </div>
+  <div class="export">
+    <div class="size"><span>Размер файла</span><b id="dims">нет картинки</b></div>
+    <button class="primary" id="save" disabled>Экспорт PNG</button>
+  </div>
+</aside>
+
+<main id="main">
+  <button class="empty" id="empty"><b>Перетащите сюда картинку</b><span>Одна клетка пиксель-арта станет одним пикселем. Подойдёт картинка с сеткой и без неё. Файл остаётся на вашем компьютере.</span></button>
+  <div class="bar" id="bar" hidden>
+    <div class="facts" id="facts"></div>
+    <label class="row"><input type="checkbox" id="both" checked>Исходник рядом</label>
+    <div class="zoom"><button id="zout" aria-label="Уменьшить">−</button><output id="zval"></output><button id="zin" aria-label="Увеличить">+</button><button id="zfit">Вписать</button></div>
+  </div>
+  <div class="msg" id="msg" role="status" hidden></div>
+  <div class="stage" id="stage" hidden>
+    <figure id="left"><figcaption>Исходник</figcaption><div class="view" id="v1"><div class="sheet"><img id="src" alt="Исходная картинка"></div></div></figure>
+    <figure><figcaption>Результат</figcaption><div class="view" id="v2"><div class="sheet"><img id="res" class="px" alt="Результат"><canvas id="over"></canvas></div></div></figure>
+    <div class="wait" id="wait" hidden></div>
+  </div>
+</main>
+
+<dialog id="dlg">
+  <h2><i id="dsw"></i><span id="dname"></span></h2>
+  <p class="note" id="dcount"></p>
+  <h3>Бесплатные</h3><div class="colors" id="dfree"></div>
+  <h3>Платные</h3><div class="colors" id="dpaid"></div>
+  <div class="end"><button class="link" id="dreset">Вернуть исходный</button><button class="link" id="dclose">Закрыть</button></div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id), radio=n=>document.querySelector(`input[name=${n}]:checked`).value;
+let file=null, pic=null, labels=null, holes=new Set(), swaps={}, zoom=1, all=[], paid=new Set(), turn=0, drawn=0, clock=0, editing='';
+
+const ready=fetch('/api/palette').then(r=>r.json()).then(p=>{all=p;p.forEach(c=>c.paid&&paid.add(c.hex))});
+
+async function ask(path,body){
+  let r;
+  try{r=await fetch(path,{method:'POST',body})}catch{throw Error('Приложение не отвечает. Проверьте, что чёрное окно запуска не закрыто.')}
+  if(!r.ok)throw Error((await r.json()).error);
+  return r;
+}
+function say(list){
+  $('msg').hidden=!list.length;
+  $('msg').replaceChildren(...list.map(t=>Object.assign(document.createElement('p'),{textContent:t})));
+}
+function wait(text){
+  clearInterval(clock);$('wait').hidden=!text;
+  if(!text)return;
+  const t=Date.now(),show=()=>{const s=Math.round((Date.now()-t)/1000);$('wait').textContent=text+(s>1?` ${s} с`:'')};
+  show();clock=setInterval(show,500);
+}
+const options=()=>({id:pic.id,removeBg:$('bg').checked&&pic.hasBg,holes:$('bg').checked?[...holes]:[],wplace:$('wp').checked?radio('pal'):'none',swaps});
+
+function take(f){
+  if(!f)return;
+  file=f;$('fname').textContent=f.name||'Картинка из буфера';$('fhint').textContent='Выбрать другую';
+  document.querySelector('input[name=grid][value=auto]').checked=true;
+  open();
+}
+async function open(){
+  if(!file)return;
+  const me=++turn,mode=radio('grid'),step=mode=='step'?$('step').value:mode=='one'?'1':'';
+  $('empty').hidden=true;$('stage').hidden=$('bar').hidden=false;$('opts').classList.remove('off');say([]);
+  wait('Ищу сетку…');$('save').disabled=true;
+  try{
+    const p=await(await ask('/api/open?step='+encodeURIComponent(step),file)).json();
+    if(me!=turn)return;
+    pic=p;holes=new Set(p.chosen);swaps={};
+    const b=Uint8Array.from(atob(p.labels),c=>c.charCodeAt(0));labels=new Uint16Array(b.buffer);
+    $('src').src=p.source;$('over').width=p.w;$('over').height=p.h;
+    $('holes').hidden=!p.holes;$('hcount').textContent=p.holes;
+    $('bg').disabled=!p.hasBg;
+    const notes=[...p.warnings];
+    if(p.type=='C'&&!notes.length)notes.push('Сетка в картинке неровная, поэтому результат приблизительный. Если пропали детали, задайте клетку мельче.');
+    say(notes);fit();sizes();await draw(me);
+  }catch(e){
+    if(me!=turn)return;
+    pic=null;$('src').removeAttribute('src');$('res').removeAttribute('src');$('over').width=0;$('facts').textContent='';$('dims').textContent='нет результата';
+    say([e.message,...(mode=='auto'?['Можно задать размер клетки самому в панели слева.']:[])]);
+  }finally{if(me==turn)wait('')}
+}
+async function draw(){
+  if(!pic)return;
+  const me=++drawn,t=turn,slow=setTimeout(()=>me==drawn&&wait('Подбираю цвета…'),350);
+  try{
+    const r=await(await ask('/api/render',JSON.stringify(options()))).json();
+    if(me!=drawn||t!=turn)return;
+    $('res').src=r.image;$('save').disabled=false;
+    $('facts').replaceChildren(Object.assign(document.createElement('b'),{textContent:`${pic.w}×${pic.h}`}),
+      Object.assign(document.createElement('span'),{textContent:`  цветов ${r.colors}, закрашено ${r.pixels.toLocaleString('ru')}, клетка ${String(pic.step).replace('.',',')} т.`}));
+    marks();swatches(r.palette);
+  }catch(e){if(me==drawn)say([e.message])}
+  finally{clearTimeout(slow);if(me==drawn)wait('')}
+}
+function marks(){
+  const c=$('over'),x=c.getContext('2d'),im=x.createImageData(c.width,c.height),on=$('show').checked&&$('bg').checked;
+  c.classList.toggle('can',pic.holes>0&&$('bg').checked);
+  if(on)labels.forEach((n,i)=>{if(n&&!holes.has(n))im.data.set([232,40,140,165],i*4)});
+  x.putImageData(im,0,0);
+}
+function swatch(hex,title,click){
+  const b=document.createElement('button');b.className='sw'+(paid.has(hex)?' paid':'');b.style.background=hex;
+  b.title=b.ariaLabel=title;b.onclick=click;return b;
+}
+function swatches(list){
+  const on=$('wp').checked;$('palbox').hidden=!on;$('noswap').hidden=!Object.keys(swaps).length;
+  $('colors').replaceChildren(...list.map(c=>{
+    const now=swaps[c.hex]||c.hex,b=swatch(now,`${now}, ${c.count} пикс.${paid.has(now)?', платный':''}`,()=>change(c));
+    if(swaps[c.hex])b.classList.add('swapped');return b;
+  }));
+}
+function change(c){
+  editing=c.hex;$('dsw').style.background=c.hex;$('dname').textContent='Заменить '+c.hex;$('dcount').textContent=`На картинке ${c.count} пикс. этого цвета.`;
+  const put=p=>{if(p.hex==editing)delete swaps[editing];else swaps[editing]=p.hex;$('dlg').close();draw()};
+  const make=p=>swatch(p.hex,p.hex,()=>put(p));
+  $('dfree').replaceChildren(...all.filter(p=>!p.paid).map(make));$('dpaid').replaceChildren(...all.filter(p=>p.paid).map(make));
+  $('dreset').hidden=!swaps[c.hex];$('dlg').showModal();
+}
+
+function setZoom(z){
+  zoom=Math.min(40,Math.max(.25,z));
+  if(!pic)return;
+  for(const s of document.querySelectorAll('.sheet')){s.style.width=pic.w*zoom+'px';s.style.height=pic.h*zoom+'px'}
+  $('zval').textContent='×'+(+zoom.toFixed(2)).toString().replace('.',',');
+}
+function fit(){
+  if(!pic)return;
+  const v=$('v2'),z=Math.min((v.clientWidth-16)/pic.w,(v.clientHeight-16)/pic.h);
+  setZoom(z>=1?Math.floor(z):z);
+}
+const nudge=d=>setZoom(zoom+d*(zoom<1||(zoom==1&&d<0)?.25:zoom<8?1:2));
+
+function sizes(){
+  const n=+$('scale').value||1;
+  document.querySelectorAll('input[name=sc]').forEach(r=>r.checked=+r.value==n);
+  $('scalenote').textContent=n==1?'Один пиксель рисунка = один пиксель файла.':`Каждый пиксель рисунка станет квадратом ${n}×${n}.`;
+  $('dims').textContent=pic?`${pic.w*n}×${pic.h*n}`:'нет картинки';
+}
+async function save(){
+  const n=+$('scale').value||1;$('save').disabled=true;
+  try{
+    const o=options(),b=await(await ask('/api/export',JSON.stringify({...o,scale:n}))).blob();
+    const a=document.createElement('a'),name=(file.name||'картинка').replace(/\.[^.]+$/,'');
+    a.href=URL.createObjectURL(b);a.download=`${name}_${pic.w}x${pic.h}${o.wplace=='none'?'':'_wplace_'+o.wplace}${n>1?'_x'+n:''}.png`;
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  }catch(e){say([e.message])}
+  $('save').disabled=!pic;
+}
+
+$('scales').innerHTML=[1,2,3,4,5,6,8,10].map(n=>`<label><input type="radio" name="sc" value="${n}"><span>x${n}</span></label>`).join('');
+document.querySelectorAll('input[name=sc]').forEach(r=>r.onchange=()=>{$('scale').value=r.value;sizes()});
+$('scale').oninput=sizes;
+$('scale').onchange=()=>{$('scale').value=Math.min(64,Math.max(1,Math.round(+$('scale').value||1)));sizes()};
+$('pick').onclick=$('empty').onclick=()=>$('file').click();
+$('file').onchange=e=>{take(e.target.files[0]);e.target.value=''};
+document.querySelectorAll('input[name=grid]').forEach(r=>r.onchange=open);
+$('step').onchange=()=>{$('step').value=Math.min(64,Math.max(2,+$('step').value||4));document.querySelector('input[name=grid][value=step]').checked=true;open()};
+$('bg').onchange=()=>{swaps={};$('holes').classList.toggle('off',!$('bg').checked);draw()};
+$('show').onchange=()=>pic&&marks();
+$('hall').onclick=()=>{holes=new Set(Array.from({length:pic.holes},(_,i)=>i+1));draw()};
+$('hnone').onclick=()=>{holes.clear();draw()};
+$('wp').onchange=()=>{$('wpopts').hidden=!$('wp').checked;swaps={};draw()};
+document.querySelectorAll('input[name=pal]').forEach(r=>r.onchange=()=>{swaps={};draw()});
+$('noswap').onclick=()=>{swaps={};draw()};
+$('dreset').onclick=()=>{delete swaps[editing];$('dlg').close();draw()};
+$('dclose').onclick=()=>$('dlg').close();
+$('dlg').onclick=e=>{if(e.target==$('dlg'))$('dlg').close()};
+$('save').onclick=save;
+$('zin').onclick=()=>nudge(1);$('zout').onclick=()=>nudge(-1);$('zfit').onclick=fit;
+$('both').onchange=()=>{$('left').hidden=!$('both').checked;fit()};
+$('over').onclick=e=>{
+  if(!pic||!$('bg').checked)return;
+  const b=e.target.getBoundingClientRect(),x=Math.floor((e.clientX-b.left)/b.width*pic.w),y=Math.floor((e.clientY-b.top)/b.height*pic.h),n=labels[y*pic.w+x];
+  if(!n)return;
+  holes.has(n)?holes.delete(n):holes.add(n);draw();
+};
+for(const [a,b] of [['v1','v2'],['v2','v1']]){
+  $(a).onscroll=()=>{$(b).scrollLeft=$(a).scrollLeft;$(b).scrollTop=$(a).scrollTop};
+  $(a).addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();nudge(e.deltaY<0?1:-1)}},{passive:false});
+}
+addEventListener('paste',e=>{const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f)take(f)});
+let over=0;
+addEventListener('dragenter',()=>{over++;$('main').classList.add('drag')});
+addEventListener('dragleave',()=>{if(--over<=0){over=0;$('main').classList.remove('drag')}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();over=0;$('main').classList.remove('drag');take(e.dataTransfer.files[0])});
+addEventListener('resize',()=>pic&&fit());
+sizes();
+</script>
+</body>
+</html>
